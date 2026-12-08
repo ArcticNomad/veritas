@@ -1,0 +1,57 @@
+# Three sites, automatic HTTPS (Let's Encrypt) for each.
+# Domains come from env: WEB_DOMAIN, ADMIN_DOMAIN, API_DOMAIN (see deploy/.env.example).
+{
+	email {$ACME_EMAIL}
+}
+
+(spa_security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	encode zstd gzip
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+}
+
+# ---- student + teacher app ----
+{$WEB_DOMAIN} {
+	import spa_security
+	header {
+		Permissions-Policy "camera=(self), microphone=(self), display-capture=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://{$API_DOMAIN} wss://{$API_DOMAIN} https://storage.googleapis.com; img-src 'self' data: blob: https://{$API_DOMAIN}; frame-src https://{$API_DOMAIN}; media-src 'self' blob: mediastream:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+	root * /srv/web
+	try_files {path} /index.html
+	file_server
+}
+
+# ---- admin app ----
+{$ADMIN_DOMAIN} {
+	import spa_security
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src 'self' https://{$API_DOMAIN}; img-src 'self' data: https://{$API_DOMAIN}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		X-Robots-Tag "noindex, nofollow"
+	}
+	# Optional: restrict the admin panel to known networks
+	# @blocked not remote_ip 203.0.113.0/24
+	# respond @blocked 403
+	root * /srv/admin
+	try_files {path} /index.html
+	file_server
+}
+
+# ---- API + Socket.IO ----
+{$API_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 50MB
+	}
+	reverse_proxy api:4000 {
+		# sticky sessions for the Socket.IO long-polling fallback when running several API replicas
+		lb_policy cookie veritas_lb
+		health_uri /api/health
+	}
+}

@@ -1,0 +1,30 @@
+{
+  "name": "veritas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Veritas — ethical, explainable, privacy-first AI exam proctoring",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web,admin -c cyan,green,magenta \"npm run dev -w @veritas/api\" \"npm run dev -w @veritas/web\" \"npm run dev -w @veritas/admin\"",
+    "dev:api": "npm run dev -w @veritas/api",
+    "dev:web": "npm run dev -w @veritas/web",
+    "dev:admin": "npm run dev -w @veritas/admin",
+    "build": "npm run build -w @veritas/web -w @veritas/admin",
+    "start": "npm run start -w @veritas/api",
+    "migrate": "npm run migrate -w @veritas/api",
+    "seed": "npm run seed -w @veritas/api",
+    "create-admin": "npm run create-admin -w @veritas/api --",
+    "test": "npm test --workspaces --if-present",
+    "models": "npm run models -w @veritas/web",
+    "postinstall": "node apps/web/scripts/copy-wasm.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

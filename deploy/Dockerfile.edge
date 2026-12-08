@@ -1,0 +1,23 @@
+# Builds the web + admin SPAs and bakes them into a Caddy image that terminates TLS
+# for all three domains. Build from the repo root:
+#   docker build -f deploy/Dockerfile.edge --build-arg API_URL=https://api.example.com -t veritas-edge .
+FROM node:22-alpine AS build
+ARG API_URL
+ENV VITE_API_URL=$API_URL
+WORKDIR /app
+COPY package.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/ui/package.json packages/ui/
+COPY apps/web/package.json apps/web/
+COPY apps/web/scripts apps/web/scripts
+COPY apps/admin/package.json apps/admin/
+RUN npm install --no-audit --no-fund -w @veritas/web -w @veritas/admin -w @veritas/ui -w @veritas/shared
+COPY packages packages
+COPY apps/web apps/web
+COPY apps/admin apps/admin
+RUN npm run build -w @veritas/web && npm run build -w @veritas/admin
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/apps/web/dist /srv/web
+COPY --from=build /app/apps/admin/dist /srv/admin

@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+apps/api/data
+deploy/backups
+deploy/.env
+.git
+**/*.log

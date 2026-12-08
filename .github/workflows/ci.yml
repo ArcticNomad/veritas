@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: veritas
+          POSTGRES_PASSWORD: veritas
+          POSTGRES_DB: veritas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U veritas" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgres://veritas:veritas@localhost:5432/veritas' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test -w @veritas/api
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high || true
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t veritas-api .
+      - name: Build edge image (web + admin + Caddy)
+        run: docker build -f deploy/Dockerfile.edge --build-arg API_URL=https://api.example.com -t veritas-edge .
+
+  # Uncomment and add secrets (DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY) to deploy on every push to main.
+  # deploy:
+  #   needs: docker
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
+  #   steps:
+  #     - uses: appleboy/ssh-action@v1
+  #       with:
+  #         host: ${{ secrets.DEPLOY_HOST }}
+  #         username: ${{ secrets.DEPLOY_USER }}
+  #         key: ${{ secrets.DEPLOY_SSH_KEY }}
+  #         script: |
+  #           cd ~/veritas && git pull --ff-only
+  #           cd deploy && docker compose up -d --build
+  #           docker compose exec -T api node src/db/migrate.js

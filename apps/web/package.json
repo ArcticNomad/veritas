@@ -1,0 +1,32 @@
+{
+  "name": "@veritas/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "models": "node scripts/fetch-models.js",
+    "predev": "node scripts/copy-wasm.js",
+    "prebuild": "node scripts/copy-wasm.js"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "@veritas/shared": "*",
+    "@veritas/ui": "*",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.84.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  }
+}

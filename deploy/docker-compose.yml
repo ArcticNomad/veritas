@@ -1,0 +1,103 @@
+# Production stack on one VPS:  cd deploy && cp .env.example .env && (edit) && docker compose up -d --build
+# Scale API nodes:              docker compose up -d --scale api=3
+services:
+  edge:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.edge
+      args:
+        API_URL: https://${API_DOMAIN}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HTTPS: "true"
+      WEB_ORIGIN: https://${WEB_DOMAIN}
+      ADMIN_ORIGIN: https://${ADMIN_DOMAIN}
+      DATABASE_URL: postgres://veritas:${POSTGRES_PASSWORD}@db:5432/veritas
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - uploads:/data/uploads   # move to S3/R2 before running API replicas on separate hosts
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: veritas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: veritas
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veritas"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  # TURN relay for voice calls and live camera check-ins on networks that block peer-to-peer
+  # (common on campus Wi-Fi and mobile data). Opt-in:  docker compose --profile turn up -d
+  # Open UDP+TCP 3478 and UDP 49160-49200 in the VPS firewall. The API mints short-lived credentials
+  # from TURN_SECRET, so no static TURN passwords exist.
+  turn:
+    image: coturn/coturn:4.6
+    profiles: ["turn"]
+    network_mode: host
+    command:
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --realm=${TURN_DOMAIN}
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET}
+      - --fingerprint
+      - --no-cli
+      - --no-multicast-peers
+      - --no-tlsv1
+      - --no-tlsv1_1
+      # never relay into private networks (stops the relay being used to reach your server's internals)
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --user-quota=12
+      - --total-quota=1200
+    restart: unless-stopped
+
+  # nightly logical backup kept for 14 days (copy ./backups off the server!)
+  backup:
+    image: postgres:16-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [./backups:/backups]
+    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h db -U veritas veritas | gzip > /backups/veritas-$$(date +%F).sql.gz; find /backups -name '*.sql.gz' -mtime +14 -delete; sleep 86400; done"]
+    depends_on: [db]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

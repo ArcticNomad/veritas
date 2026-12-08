@@ -1,0 +1,16 @@
+node_modules/
+dist/
+apps/api/data/
+apps/web/public/mediapipe/wasm/
+apps/web/public/mediapipe/models/*.task
+.env
+deploy/.env
+deploy/backups/
+*.log
+.DS_Store
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+coverage/
+*.local
+Thumbs.db

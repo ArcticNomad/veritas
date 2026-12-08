@@ -1,0 +1,148 @@
+@import "tailwindcss";
+/* scan the shared UI package too */
+@source "./";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* charcoal frame */
+  --color-ink-950: #1b1b19;
+  --color-ink-900: #262624;
+  --color-ink-800: #32322f;
+  --color-ink-700: #46463f;
+  /* warm grey panels */
+  --color-paper: #e9e8e4;
+  --color-paper-2: #dedcd6;
+  --color-card: #f4f3ef;
+  --color-line: #d6d4cd;
+  /* lime accent (light tints for fills, dark olives for text on light backgrounds) */
+  --color-brand-50: #fafde8;
+  --color-brand-100: #f1f8c4;
+  --color-brand-200: #e9f387;
+  --color-brand-300: #e1ee3e;
+  --color-brand-400: #d2df24;
+  --color-brand-500: #b5c114;
+  --color-brand-600: #8a940c;
+  --color-brand-700: #5f6709;
+  --color-brand-800: #4a500b;
+  --color-brand-900: #3a3f0d;
+  /* coral for alerts */
+  --color-rose-400: #ec8b7b;
+  --color-rose-500: #e46f5c;
+  --color-rose-600: #d65a46;
+  --color-rose-700: #b4442f;
+  --color-coral: #e46f5c;
+  --color-signal: #f59e0b;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  .font-display { font-weight: 400; letter-spacing: -0.015em; }
+  body { @apply bg-paper text-ink-900 font-sans; }
+  ::selection { background: var(--color-brand-300); color: var(--color-ink-900); }
+  :focus-visible { outline: 2px solid var(--color-ink-900); outline-offset: 2px; }
+  /* everything clickable shows a hand cursor (Tailwind v4 resets buttons to the default arrow) */
+  button:not(:disabled), [role="button"], a[href], label:has(input[type="checkbox"]), label:has(input[type="radio"]),
+  summary, select, input[type="checkbox"], input[type="radio"], input[type="file"] { cursor: pointer; }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  a[href], button { -webkit-tap-highlight-color: transparent; }
+}
+
+/* styled hover tooltips (see HoverTips in the web app) */
+.vt-tip {
+  position: fixed; z-index: 100; pointer-events: none; max-width: 18rem;
+  padding: 0.3rem 0.55rem; border-radius: 0.5rem; font-size: 0.75rem; line-height: 1.3; font-weight: 600;
+  color: #fff; background: var(--color-ink-900); box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  opacity: 0; transform: translateY(2px); transition: opacity 0.12s, transform 0.12s;
+}
+.vt-tip[data-show] { opacity: 1; transform: none; }
+
+@utility card {
+  @apply bg-card rounded-[1.75rem] border border-white/70 shadow-[0_1px_0_rgba(0,0,0,0.03)];
+}
+
+@utility input {
+  @apply w-full rounded-2xl border border-line bg-white/90 px-4 py-2.5 text-sm text-ink-900 placeholder:text-stone-400 focus:border-ink-900 focus:bg-white focus:ring-4 focus:ring-brand-200 outline-none transition;
+}
+
+@utility label {
+  @apply block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4.5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 whitespace-nowrap;
+}
+
+/* a card that is itself a link: lifts on hover so it reads as clickable */
+@utility card-link {
+  @apply card block transition hover:-translate-y-0.5 hover:border-white hover:bg-white hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.18)];
+}
+
+@utility btn-primary {
+  @apply btn bg-ink-900 text-white hover:bg-ink-700;
+}
+
+@utility btn-brand {
+  @apply btn bg-brand-300 text-ink-900 hover:bg-brand-200;
+}
+
+@utility btn-ghost {
+  @apply btn text-ink-800 hover:bg-black/5 hover:text-ink-900;
+}
+
+@utility btn-outline {
+  @apply btn border border-line bg-white/80 text-ink-900 hover:border-stone-300 hover:bg-white;
+}
+
+@utility btn-danger {
+  @apply btn bg-rose-500 text-white hover:bg-rose-600;
+}
+
+@utility btn-sm {
+  @apply px-3 py-1.5 text-xs;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+
+@utility grain {
+  background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 3px 3px;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 9999px; background: currentColor;
+  animation: pulse-ring 1.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes scan { 0% { top: 8%; } 50% { top: 88%; } 100% { top: 8%; } }
+.scanline { animation: scan 4.5s ease-in-out infinite; }
+
+@utility kbd {
+  @apply inline-block rounded border border-line bg-white px-1 py-px font-mono text-[10px] font-semibold text-stone-600 shadow-[0_1px_0_var(--color-line)];
+}
+
+/* reference-style surfaces */
+@utility panel-dark {
+  @apply rounded-[1.75rem] bg-ink-900 text-white;
+}
+@utility panel-lime {
+  @apply rounded-[1.75rem] bg-brand-300 text-ink-900;
+}
+@utility panel-coral {
+  @apply rounded-[1.75rem] bg-coral text-white;
+}
+@utility pill {
+  @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition;
+}
+/* big light numbers like "87 /100" */
+@utility metric {
+  @apply font-display text-5xl font-light leading-none tracking-tight;
+}
